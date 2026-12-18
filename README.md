@@ -2,9 +2,9 @@
 
 面向 Minecraft 26.4 和 Fabric 的客户端植被增强项目，参考 [octarine-noise 的 Better Foliage](https://github.com/octarine-noise/BetterFoliage/tree/368b50a578ef1f32150ebe05f80222ed1e3d6283)。
 
-项目尚在设计阶段，暂无可安装版本。首个原型将用橡树验证交叉叶片、纹理遮罩和群系染色，并检查 Sodium 和 Iris 下的画面。
+首版只让树冠边缘稍微蓬松，保留原版树形、叶色和落叶粒子。项目尚在设计阶段，暂无可安装版本。
 
-[阅读原版实现研究与复刻计划](原版实现研究与复刻计划.md)
+[当前开发计划](开发计划.md) · [旧版实现研究与复刻计划（参考）](原版实现研究与复刻计划.md)
 
 ## 分支
 
