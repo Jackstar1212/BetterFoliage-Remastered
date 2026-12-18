@@ -1,0 +1,12 @@
+/reference/
+/*.jar
+/.gradle/
+/build/
+/run/
+/out/
+/.idea/
+/.vscode/
+*.iml
+*.log
+.env
+.env.*
