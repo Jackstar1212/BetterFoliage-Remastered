@@ -6,17 +6,19 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.block.dispatch.SingleVariant;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -30,7 +32,7 @@ public final class Foliage implements ClientModInitializer {
     }
 
     // Tags become available on joining a world. Check the vanilla class at bake time.
-    private static BlockStateModel wrap(BlockStateModel model, BlockState state, net.minecraft.client.resources.model.sprite.MaterialBaker materials) {
+    private static BlockStateModel wrap(BlockStateModel model, BlockState state, MaterialBaker materials) {
         if (!(state.getBlock() instanceof LeavesBlock) || !(model instanceof SingleVariant)) return model;
         var parts = new ArrayList<BlockStateModelPart>(1);
         model.collectParts(RandomSource.create(0), parts);
@@ -53,9 +55,14 @@ public final class Foliage implements ClientModInitializer {
         var name = sprite.contents().name();
         if (!name.getNamespace().equals("minecraft") || !name.getPath().endsWith("_leaves")
                 || sprite.isAnimated() || sprite.contents().width() > 512) return model;
-        var id = Clusters.id(name);
-        var cluster = materials.get(new net.minecraft.client.resources.model.sprite.Material(id), id::toString).sprite();
-        return cluster.contents().name().equals(id) ? new Crown(model, cluster, tint) : model;
+        var variants = new TextureAtlasSprite[Clusters.variants(sprite.contents().width())];
+        for (int i = 0; i < variants.length; i++) {
+            var id = Clusters.id(name, i);
+            var cluster = materials.get(new Material(id), id::toString).sprite();
+            if (!cluster.contents().name().equals(id)) return model;
+            variants[i] = cluster;
+        }
+        return new Crown(model, variants, tint);
     }
 
     private static boolean edge(float v) {
@@ -66,12 +73,12 @@ public final class Foliage implements ClientModInitializer {
         private static final Direction[] SIDES = Direction.values();
         private static final int NS = (1 << Direction.NORTH.ordinal()) | (1 << Direction.SOUTH.ordinal());
         private static final int EW = (1 << Direction.EAST.ordinal()) | (1 << Direction.WEST.ordinal());
-        private final TextureAtlasSprite sprite;
+        private final TextureAtlasSprite[] variants;
         private final int tint;
 
-        Crown(BlockStateModel original, TextureAtlasSprite sprite, int tint) {
+        Crown(BlockStateModel original, TextureAtlasSprite[] variants, int tint) {
             super(original);
-            this.sprite = sprite;
+            this.variants = variants;
             this.tint = tint;
         }
 
@@ -95,34 +102,48 @@ public final class Foliage implements ClientModInitializer {
             boolean trimmed = state.getValue(BlockStateProperties.PERSISTENT)
                 && ((open & (NS | EW)) == NS || (open & (NS | EW)) == EW);
             if (trimmed) return;
-            int seed = (int)state.getSeed(pos);
-
-            float dx = ((seed & 255) / 255f - .5f) * .23f;
-            float dz = ((seed >>> 8 & 255) / 255f - .5f) * .23f;
-            float dy = ((seed >>> 16 & 255) / 255f - .5f) * .17f;
-            float left = -extend(open, Direction.WEST, .19f - dx);
-            float right = 1 + extend(open, Direction.EAST, .19f + dx);
-            float front = -extend(open, Direction.NORTH, .19f - dz);
-            float back = 1 + extend(open, Direction.SOUTH, .19f + dz);
-            float bottom = -extend(open, Direction.DOWN, .36f - dy);
-            float top = 1 + extend(open, Direction.UP, .36f + dy);
-            plane(out, left, front, right, back, bottom, top, seed);
-            plane(out, right, front, left, back, bottom, top, Integer.rotateRight(seed, 13));
+            int seed = (int) state.getSeed(pos);
+            plane(out, open, false, mix(seed));
+            plane(out, open, true, mix(seed ^ 0x6ac690c5));
         }
 
-        private static float extend(int open, Direction side, float delta) {
-            return (open & (1 << side.ordinal())) != 0 ? delta : -.012f;
+        // Separate the two planes without consuming the base model's random stream.
+        private static int mix(int x) {
+            x ^= x >>> 16;
+            x *= 0x7feb352d;
+            x ^= x >>> 15;
+            x *= 0x846ca68b;
+            return x ^ (x >>> 16);
         }
 
-        // Both sides share identical UVs. Vary the mask orientation independently per plane.
-        private void plane(QuadEmitter out, float ax, float az, float bx, float bz,
-                           float low, float high, int seed) {
-            int rotation = (seed >>> 9) & 3;
+        private static float extend(int open, Direction side, float length, int bits) {
+            if ((open & (1 << side.ordinal())) == 0) return -.012f;
+            return length * (.55f + (bits & 15) * .06f);
+        }
+
+        // Each tuft gets its own silhouette, reach, slope and mirrored UV orientation.
+        private void plane(QuadEmitter out, int open, boolean reverse, int seed) {
+            int shape = (seed >>> 28) & 3;
+            var sprite = variants[variants.length == 1 || shape == 3 ? 0 : shape];
+            float size = .79f + ((seed >>> 24) & 15) * .028f;
+            float xMin = -extend(open, Direction.WEST, .19f * size, seed);
+            float xMax = 1 + extend(open, Direction.EAST, .19f * size, seed >>> 4);
+            float az = -extend(open, Direction.NORTH, .19f * size, seed >>> 8);
+            float bz = 1 + extend(open, Direction.SOUTH, .19f * size, seed >>> 12);
+            float ax = reverse ? xMax : xMin;
+            float bx = reverse ? xMin : xMax;
+            float low = -extend(open, Direction.DOWN, .36f * size, seed >>> 16);
+            float high = 1 + extend(open, Direction.UP, .36f * size, seed >>> 20);
+            float lean = (((seed >>> 6) & 15) - 7.5f) * .024f;
+            int rotation = seed >>> 30;
             for (int face = 0; face < 2; face++) {
                 for (int i = 0; i < 4; i++) {
                     int corner = face == 0 ? i : 3 - i;
-                    int uv = (corner + rotation) & 3;
-                    out.pos(i, corner < 2 ? ax : bx, corner == 0 || corner == 3 ? high : low, corner < 2 ? az : bz)
+                    boolean top = corner == 0 || corner == 3;
+                    float shift = top ? lean : -lean;
+                    float along = corner < 2 ? Math.max(0, shift) : 1 + Math.min(0, shift);
+                    int uv = (rotation + ((seed & 16) == 0 ? -corner : corner)) & 3;
+                    out.pos(i, ax + (bx - ax) * along, top ? high : low, az + (bz - az) * along)
                        .uv(i, sprite.getU(uv < 2 ? .001f : .999f), sprite.getV(uv == 0 || uv == 3 ? .001f : .999f))
                        .color(i, -1);
                 }

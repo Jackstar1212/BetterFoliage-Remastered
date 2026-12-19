@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 /** Generated afresh for each block atlas. No world, model or texture references are cached. */
 final class Clusters implements SpriteSource {
     private static final String ID = "betterfoliage_remastered";
+    private static final String[] MASKS = {"default", "fine", "jumbled"};
     private static final MapCodec<Clusters> CODEC = MapCodec.unit(new Clusters());
 
     static void register() {
@@ -22,8 +23,13 @@ final class Clusters implements SpriteSource {
             Identifier.fromNamespaceAndPath(ID, "clusters"), CODEC);
     }
 
-    static Identifier id(Identifier base) {
-        return Identifier.fromNamespaceAndPath(ID, base.getPath());
+    static int variants(int resolution) {
+        // Keep high resolution packs from tripling an already large atlas allocation.
+        return resolution <= 128 ? MASKS.length : 1;
+    }
+
+    static Identifier id(Identifier base, int index) {
+        return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index]);
     }
 
     @Override
@@ -33,23 +39,28 @@ final class Clusters implements SpriteSource {
 
     @Override
     public void run(ResourceManager resources, Output output) {
-        var maskId = Identifier.fromNamespaceAndPath(ID, "leafmask_32_default.png");
         var files = resources.listResources("textures/block", name ->
             name.getNamespace().equals("minecraft") && name.getPath().endsWith("_leaves.png")
             && !name.getPath().contains("bamboo_"));
         files.forEach((path, resource) -> {
-            var key = id(TEXTURE_ID_CONVERTER.fileToId(path));
-            output.add(key, loader -> {
-                try (var in = resource.open(); var image = NativeImage.read(in);
-                     var maskIn = resources.open(maskId); var mask = NativeImage.read(maskIn)) {
-                    int size = image.getWidth();
-                    if (image.getHeight() != size || size > 512) return null;
-                    return generate(key, image, mask, size);
-                } catch (IOException | RuntimeException e) {
-                    LoggerFactory.getLogger(ID).warn("Skipping foliage texture {}", path, e);
-                    return null;
-                }
-            });
+            var base = TEXTURE_ID_CONVERTER.fileToId(path);
+            for (int i = 0; i < MASKS.length; i++) {
+                int index = i;
+                var maskId = Identifier.fromNamespaceAndPath(ID, "leafmask_32_" + MASKS[i] + ".png");
+                var key = id(base, i);
+                output.add(key, loader -> {
+                    try (var in = resource.open(); var image = NativeImage.read(in)) {
+                        int size = image.getWidth();
+                        if (image.getHeight() != size || size > 512 || index >= variants(size)) return null;
+                        try (var maskIn = resources.open(maskId); var mask = NativeImage.read(maskIn)) {
+                            return generate(key, image, mask, size);
+                        }
+                    } catch (IOException | RuntimeException e) {
+                        LoggerFactory.getLogger(ID).warn("Skipping foliage texture {}", path, e);
+                        return null;
+                    }
+                });
+            }
         });
     }
 
