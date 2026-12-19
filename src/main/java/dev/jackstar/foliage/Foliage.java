@@ -24,12 +24,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class Foliage implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Clusters.register();
         ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake().register(
-            (model, ctx) -> wrap(model, ctx.state())));
+            (model, ctx) -> wrap(model, ctx.state(), ctx.baker().materials())));
     }
 
     // Tags become available on joining a world. Check the vanilla class at bake time.
-    private static BlockStateModel wrap(BlockStateModel model, BlockState state) {
+    private static BlockStateModel wrap(BlockStateModel model, BlockState state, net.minecraft.client.resources.model.sprite.MaterialBaker materials) {
         if (!(state.getBlock() instanceof LeavesBlock) || !(model instanceof SingleVariant)) return model;
         var parts = new ArrayList<BlockStateModelPart>(1);
         model.collectParts(RandomSource.create(0), parts);
@@ -49,7 +50,12 @@ public final class Foliage implements ClientModInitializer {
                 if (!edge(pos.x()) || !edge(pos.y()) || !edge(pos.z())) return model;
             }
         }
-        return new Crown(model, sprite, tint);
+        var name = sprite.contents().name();
+        if (!name.getNamespace().equals("minecraft") || !name.getPath().endsWith("_leaves")
+                || sprite.isAnimated() || sprite.contents().width() > 512) return model;
+        var id = Clusters.id(name);
+        var cluster = materials.get(new net.minecraft.client.resources.model.sprite.Material(id), id::toString).sprite();
+        return cluster.contents().name().equals(id) ? new Crown(model, cluster, tint) : model;
     }
 
     private static boolean edge(float v) {
@@ -88,18 +94,18 @@ public final class Foliage implements ClientModInitializer {
             if (open == 0) return;
             boolean trimmed = state.getValue(BlockStateProperties.PERSISTENT)
                 && ((open & (NS | EW)) == NS || (open & (NS | EW)) == EW);
-            int seed = (int)state.getSeed(pos);
             if (trimmed) return;
+            int seed = (int)state.getSeed(pos);
 
-            float dx = ((seed & 255) / 255f - .5f) * .12f;
-            float dz = ((seed >>> 8 & 255) / 255f - .5f) * .12f;
-            float dy = ((seed >>> 16 & 255) / 255f - .5f) * .08f;
-            float left = -extend(open, Direction.WEST, .075f - dx);
-            float right = 1 + extend(open, Direction.EAST, .075f + dx);
-            float front = -extend(open, Direction.NORTH, .075f - dz);
-            float back = 1 + extend(open, Direction.SOUTH, .075f + dz);
-            float bottom = -extend(open, Direction.DOWN, .125f - dy);
-            float top = 1 + extend(open, Direction.UP, .125f + dy);
+            float dx = ((seed & 255) / 255f - .5f) * .23f;
+            float dz = ((seed >>> 8 & 255) / 255f - .5f) * .23f;
+            float dy = ((seed >>> 16 & 255) / 255f - .5f) * .17f;
+            float left = -extend(open, Direction.WEST, .19f - dx);
+            float right = 1 + extend(open, Direction.EAST, .19f + dx);
+            float front = -extend(open, Direction.NORTH, .19f - dz);
+            float back = 1 + extend(open, Direction.SOUTH, .19f + dz);
+            float bottom = -extend(open, Direction.DOWN, .36f - dy);
+            float top = 1 + extend(open, Direction.UP, .36f + dy);
             plane(out, left, front, right, back, bottom, top, seed);
             plane(out, right, front, left, back, bottom, top, Integer.rotateRight(seed, 13));
         }
@@ -108,34 +114,19 @@ public final class Foliage implements ClientModInitializer {
             return (open & (1 << side.ordinal())) != 0 ? delta : -.012f;
         }
 
-        // Turn the square sprite on a bias. Each corner protrudes separately rather
-        // than making a pair of tall spikes at each exposed corner of the cube.
+        // Both sides share identical UVs. Vary the mask orientation independently per plane.
         private void plane(QuadEmitter out, float ax, float az, float bx, float bz,
                            float low, float high, int seed) {
-            float lean = .22f + (seed & 255) * (.21f / 255f);
-            if ((seed & 256) != 0) lean = 1 - lean;
             int rotation = (seed >>> 9) & 3;
             for (int face = 0; face < 2; face++) {
                 for (int i = 0; i < 4; i++) {
                     int corner = face == 0 ? i : 3 - i;
-                    float along = switch (corner) {
-                        case 0 -> lean;
-                        case 1 -> 0;
-                        case 2 -> 1 - lean;
-                        default -> 1;
-                    };
-                    float height = switch (corner) {
-                        case 0 -> 1;
-                        case 1 -> lean;
-                        case 2 -> 0;
-                        default -> 1 - lean;
-                    };
                     int uv = (corner + rotation) & 3;
-                    out.pos(i, ax + (bx - ax) * along, low + (high - low) * height, az + (bz - az) * along)
+                    out.pos(i, corner < 2 ? ax : bx, corner == 0 || corner == 3 ? high : low, corner < 2 ? az : bz)
                        .uv(i, sprite.getU(uv < 2 ? .001f : .999f), sprite.getV(uv == 0 || uv == 3 ? .001f : .999f))
                        .color(i, -1);
                 }
-                out.tintIndex(tint).chunkLayer(ChunkSectionLayer.CUTOUT).animated(sprite.isAnimated()).emit();
+                out.tintIndex(tint).chunkLayer(ChunkSectionLayer.CUTOUT).emit();
             }
         }
     }
