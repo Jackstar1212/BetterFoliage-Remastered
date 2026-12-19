@@ -6,7 +6,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.util.TriState;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -83,42 +83,59 @@ public final class Foliage implements ClientModInitializer {
             var next = new BlockPos.MutableBlockPos();
             for (Direction d : SIDES) {
                 var adjacent = view.getBlockState(next.setWithOffset(pos, d));
-                if (adjacent.isAir() || adjacent.is(net.minecraft.world.level.block.Blocks.WATER)) open |= 1 << d.ordinal();
+                if (adjacent.isAir() || adjacent.is(Blocks.WATER)) open |= 1 << d.ordinal();
             }
             if (open == 0) return;
             boolean trimmed = state.getValue(BlockStateProperties.PERSISTENT)
                 && ((open & (NS | EW)) == NS || (open & (NS | EW)) == EW);
             int seed = (int)state.getSeed(pos);
-            float scale = trimmed ? 0.34f : 1f;
+            if (trimmed) return;
+
             float dx = ((seed & 255) / 255f - .5f) * .12f;
             float dz = ((seed >>> 8 & 255) / 255f - .5f) * .12f;
             float dy = ((seed >>> 16 & 255) / 255f - .5f) * .08f;
-            float left = -extend(open, Direction.WEST, .075f - dx, scale);
-            float right = 1 + extend(open, Direction.EAST, .075f + dx, scale);
-            float front = -extend(open, Direction.NORTH, .075f - dz, scale);
-            float back = 1 + extend(open, Direction.SOUTH, .075f + dz, scale);
-            float bottom = -extend(open, Direction.DOWN, .125f - dy, scale);
-            float top = 1 + extend(open, Direction.UP, .125f + dy, scale);
-            plane(out, left, front, right, back, bottom, top, seed < 0);
-            plane(out, right, front, left, back, bottom, top, (seed & 0x1000000) != 0);
+            float left = -extend(open, Direction.WEST, .075f - dx);
+            float right = 1 + extend(open, Direction.EAST, .075f + dx);
+            float front = -extend(open, Direction.NORTH, .075f - dz);
+            float back = 1 + extend(open, Direction.SOUTH, .075f + dz);
+            float bottom = -extend(open, Direction.DOWN, .125f - dy);
+            float top = 1 + extend(open, Direction.UP, .125f + dy);
+            plane(out, left, front, right, back, bottom, top, seed);
+            plane(out, right, front, left, back, bottom, top, Integer.rotateRight(seed, 13));
         }
 
-        private static float extend(int open, Direction side, float delta, float scale) {
-            return (open & (1 << side.ordinal())) != 0 ? delta * scale : -.012f;
+        private static float extend(int open, Direction side, float delta) {
+            return (open & (1 << side.ordinal())) != 0 ? delta : -.012f;
         }
 
+        // Turn the square sprite on a bias. Each corner protrudes separately rather
+        // than making a pair of tall spikes at each exposed corner of the cube.
         private void plane(QuadEmitter out, float ax, float az, float bx, float bz,
-                           float low, float high, boolean flip) {
+                           float low, float high, int seed) {
+            float lean = .22f + (seed & 255) * (.21f / 255f);
+            if ((seed & 256) != 0) lean = 1 - lean;
+            int rotation = (seed >>> 9) & 3;
             for (int face = 0; face < 2; face++) {
                 for (int i = 0; i < 4; i++) {
-                    boolean first = (i < 2) == (face == 0);
-                    boolean up = i == 0 || i == 3;
-                    out.pos(i, first ? ax : bx, up ? high : low, first ? az : bz)
-                       .uv(i, sprite.getU(first ^ flip ? .001f : .999f), sprite.getV(up ? .001f : .999f))
+                    int corner = face == 0 ? i : 3 - i;
+                    float along = switch (corner) {
+                        case 0 -> lean;
+                        case 1 -> 0;
+                        case 2 -> 1 - lean;
+                        default -> 1;
+                    };
+                    float height = switch (corner) {
+                        case 0 -> 1;
+                        case 1 -> lean;
+                        case 2 -> 0;
+                        default -> 1 - lean;
+                    };
+                    int uv = (corner + rotation) & 3;
+                    out.pos(i, ax + (bx - ax) * along, low + (high - low) * height, az + (bz - az) * along)
+                       .uv(i, sprite.getU(uv < 2 ? .001f : .999f), sprite.getV(uv == 0 || uv == 3 ? .001f : .999f))
                        .color(i, -1);
                 }
-                out.tintIndex(tint).chunkLayer(ChunkSectionLayer.CUTOUT).animated(sprite.isAnimated())
-                   .shadeDirectionOverride(Direction.UP).ambientOcclusion(TriState.FALSE).emit();
+                out.tintIndex(tint).chunkLayer(ChunkSectionLayer.CUTOUT).animated(sprite.isAnimated()).emit();
             }
         }
     }
