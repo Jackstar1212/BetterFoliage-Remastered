@@ -39,6 +39,9 @@ final class Clusters implements SpriteSource {
 
     @Override
     public void run(ResourceManager resources, Output output) {
+        if (!Settings.INSTANCE.enabled) return;
+        Plants.register(resources, output);
+        if (Settings.INSTANCE.density == 0) return;
         var files = resources.listResources("textures/block", name ->
             name.getNamespace().equals("minecraft") && name.getPath().endsWith("_leaves.png")
             && !name.getPath().contains("bamboo_"));
@@ -76,6 +79,11 @@ final class Clusters implements SpriteSource {
                     int color = image.getPixel(x % size, y % size);
                     pixels.setPixel(x, y, color & (alpha | 0x00ffffff));
                 }
+            }
+            if (Settings.INSTANCE.leafWind && size <= 32) {
+                var animated = Breeze.wind(key, pixels, Breeze.Kind.LEAF, key.getPath().hashCode() & 3, "");
+                pixels.close();
+                return animated;
             }
             return new SpriteContents(key, new FrameSize(width, width), pixels);
         } catch (RuntimeException e) {
