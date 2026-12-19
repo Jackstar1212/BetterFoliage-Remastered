@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "betterfoliage_remastered",
+  "name": "Better Foliage Remastered",
+  "version": "0.1.0",
+  "description": "Subtle, vanilla-textured leaf clusters for Minecraft 26.4.",
+  "authors": ["Jackstar1212"],
+  "contact": {"sources": "https://github.com/Jackstar1212/BetterFoliage-Remastered"},
+  "environment": "client",
+  "entrypoints": {"client": ["dev.jackstar.foliage.Foliage"]},
+  "depends": {
+    "minecraft": "26.4",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.169.4"
+  }
+}
