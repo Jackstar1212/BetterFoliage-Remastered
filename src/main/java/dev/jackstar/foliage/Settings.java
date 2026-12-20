@@ -8,6 +8,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
 final class Settings {
+    static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("betterfoliage_remastered.json");
+    static final com.google.gson.Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     static final Settings INSTANCE = load();
 
     boolean enabled = true;
@@ -43,9 +45,19 @@ final class Settings {
     float windSpeed = 1;
     float currentSpeed = 1;
 
-    private static Settings load() {
-        var path = FabricLoader.getInstance().getConfigDir().resolve("betterfoliage_remastered.json");
-        var gson = new GsonBuilder().setPrettyPrinting().create();
+    static com.google.gson.JsonObject readJson() {
+        try {
+            var json = com.google.gson.JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
+            JSON.fromJson(json, Settings.class);
+            return json;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    static Settings load() {
+        var path = FILE;
+        var gson = JSON;
         try {
             if (Files.notExists(path)) {
                 var defaults = new Settings();

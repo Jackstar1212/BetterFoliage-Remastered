@@ -32,6 +32,7 @@ public final class Foliage implements ClientModInitializer {
     public void onInitializeClient() {
         // The atlas JSON references this codec even when all features are switched off.
         Clusters.register();
+        FoliageScreen.install();
         if (!Settings.INSTANCE.enabled) return;
         Breeze.install();
         Detail.install();
