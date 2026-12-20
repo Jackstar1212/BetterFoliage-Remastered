@@ -30,14 +30,15 @@ public final class Foliage implements ClientModInitializer {
         Clusters.register();
         if (!Settings.INSTANCE.enabled) return;
         Breeze.install();
+        Detail.install();
         ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake().register(
             (model, ctx) -> wrap(model, ctx.state(), ctx.baker().materials())));
     }
 
     // Tags become available on joining a world. Check the vanilla class at bake time.
     private static BlockStateModel wrap(BlockStateModel model, BlockState state, MaterialBaker materials) {
+        if (!(state.getBlock() instanceof LeavesBlock)) return Plants.wrap(model, state, materials);
         if (!(model instanceof SingleVariant)) return model;
-        if (!(state.getBlock() instanceof LeavesBlock)) return Plants.wrap(model, materials);
         if (Settings.INSTANCE.density == 0) return model;
         var parts = new ArrayList<BlockStateModelPart>(1);
         model.collectParts(RandomSource.create(0), parts);
@@ -100,7 +101,10 @@ public final class Foliage implements ClientModInitializer {
                               RandomSource random, Predicate<Direction> cull) {
             super.emitQuads(out, view, pos, state, random, cull);
             if (!state.is(BlockTags.LEAVES)) return;
+            int detail = Detail.level(pos);
+            if (detail == 2) return;
             int seed = (int) state.getSeed(pos);
+            if (detail == 1 && (mix(seed ^ 0x3acc75b9) & 1) != 0) return;
             if (CFG.density < 1 && (mix(seed ^ 0x71067a45) >>> 8) >= CFG.density * 16777216) return;
             int open = 0;
             boolean snow = false;
@@ -117,7 +121,7 @@ public final class Foliage implements ClientModInitializer {
                 && ((open & (NS | EW)) == NS || (open & (NS | EW)) == EW);
             if (trimmed) return;
             // A single exposed face only needs one diagonal. Alternate it by position.
-            if (Integer.bitCount(open) == 1) {
+            if (detail == 1 || Integer.bitCount(open) == 1) {
                 plane(out, open, (seed & 1) != 0, mix(seed), snow);
             } else {
                 plane(out, open, false, mix(seed), snow);

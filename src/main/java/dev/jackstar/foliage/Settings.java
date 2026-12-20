@@ -20,6 +20,16 @@ final class Settings {
     boolean grassWind = true;
     boolean flowerWind = true;
     boolean seaCurrent = true;
+    boolean grassDetail = true;
+    boolean flowerDetail = true;
+    boolean saplingDetail = true;
+    boolean saplingWind = true;
+    boolean potDetail = true;
+    boolean potWind = true;
+    boolean shelter = true;
+    boolean seaWithShaders = true;
+    boolean distanceDetail = true;
+    int detailDistance = 80;
     boolean weather = true;
     boolean deferToShaders = true;
     float windStrength = 1;
@@ -38,6 +48,7 @@ final class Settings {
             }
             var s = gson.fromJson(Files.readString(path), Settings.class);
             if (s == null) throw new IllegalArgumentException("Empty configuration");
+            s.detailDistance = Math.clamp(s.detailDistance, 32, 224);
             s.density = limit(s.density, 0, 1);
             s.size = limit(s.size, .25f, 1.35f);
             s.variation = limit(s.variation, 0, 1);

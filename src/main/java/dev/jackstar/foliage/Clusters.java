@@ -86,7 +86,7 @@ final class Clusters implements SpriteSource {
                 return animated;
             }
             return new SpriteContents(key, new FrameSize(width, width), pixels);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             pixels.close();
             throw e;
         }

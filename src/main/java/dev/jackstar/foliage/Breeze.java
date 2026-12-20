@@ -19,10 +19,12 @@ public final class Breeze extends SpriteContents {
         void foliage$set(Breeze sprite);
     }
 
-    enum Kind { LEAF, GRASS, FLOWER, WATER }
+    enum Kind { LEAF, GRASS, FLOWER, SAPLING, DRY, WATER }
     private static final Settings CFG = Settings.INSTANCE;
     private static final int RADIUS = 3;
     private static final double[] gust = new double[4];
+    static final int STREAMS = 12;
+    private static final double[] currents = new double[STREAMS];
     private static double clock, flow;
     private static long ticks;
     private static boolean passive;
@@ -46,13 +48,19 @@ public final class Breeze extends SpriteContents {
             boolean defer = CFG.deferToShaders && shader.getAsBoolean();
             if (defer != passive) {
                 passive = defer;
-                LoggerFactory.getLogger("betterfoliage_remastered").info("Defer vegetation motion to shader pack: {}", defer);
+                LoggerFactory.getLogger("betterfoliage_remastered").info("Defer land motion to shader pack: {} (seaWithShaders=" + CFG.seaWithShaders + ")", defer);
             }
             float rain = CFG.weather ? client.level.getRainLevel(1) : 0;
             float thunder = CFG.weather ? client.level.getThunderLevel(1) : 0;
             clock += .095 * CFG.windSpeed * (1 + .35 * rain + .25 * thunder);
             ticks++;
             flow += .5 * CFG.currentSpeed;
+            // Shared slow surge plus independent rates. No accumulation error between tall halves.
+            double surge = .83 * Math.sin(flow * .092);
+            for (int i = 0; i < STREAMS; i++) {
+                double rate = .874 + .023 * ((i * 7) % STREAMS);
+                currents[i] = flow * rate + surge + 1.12 * Math.sin(flow * (.063 + .004 * i) + 2.4 * i);
+            }
             double direction = .85 * Math.sin(clock * .19);
             double power = CFG.windStrength * (1 + rain * .55 + thunder * .45);
             for (int i = 0; i < gust.length; i++) {
@@ -86,13 +94,20 @@ public final class Breeze extends SpriteContents {
 
     public int target() {
         if (kind == Kind.WATER) {
-            if (passive) return (int) ((ticks / 2) % count);
-            double t = flow + phase * count * .25;
-            return Math.floorMod((long) (t + 1.3 * Math.sin(t * .16)), count);
+            if (passive && !CFG.seaWithShaders) return (int) ((ticks / 2) % count);
+            double t = currents[phase] + (double) phase * count / STREAMS;
+            return Math.floorMod((long) Math.floor(t), count);
         }
         if (passive) return 0;
-        double weight = kind == Kind.FLOWER ? .67 : kind == Kind.LEAF ? 1.15 : 1;
-        int shift = Math.clamp((int) Math.round(weight * gust[phase]), -RADIUS, RADIUS);
+        double weight = switch (kind) {
+            case FLOWER -> .67;
+            case LEAF -> 1.15;
+            case DRY -> .28;
+            case SAPLING -> .58;
+            default -> 1;
+        };
+        if (phase >= 4) weight *= .52;
+        int shift = Math.clamp((int) Math.round(weight * gust[phase & 3]), -RADIUS, RADIUS);
         return shift < 0 ? RADIUS - shift : shift;
     }
 
@@ -109,8 +124,8 @@ public final class Breeze extends SpriteContents {
                 int offset = f <= RADIUS ? f : RADIUS - f;
                 for (int y = 0; y < n; y++) {
                     double h = 1 - y / (n - 1.0);
-                    if (path.endsWith("_bottom")) h *= .5;
-                    if (path.endsWith("_top")) h = .5 + .5 * h;
+                    if (path.endsWith("_bottom") || path.contains("bottom_stage")) h *= .5;
+                    if (path.endsWith("_top") || path.contains("top_stage")) h = .5 + .5 * h;
                     if (kind == Kind.LEAF) h = Math.abs(2 * h - 1);
                     int dx = (int) Math.round(offset * h * n / (kind == Kind.LEAF ? 32.0 : 16.0));
                     for (int x = 0; x < n; x++) {
@@ -120,7 +135,7 @@ public final class Breeze extends SpriteContents {
                 }
             }
             return new Breeze(id, frames, kind, phase);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             frames.close();
             throw e;
         }
