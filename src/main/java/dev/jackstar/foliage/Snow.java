@@ -28,7 +28,7 @@ record Snow(TextureAtlasSprite green, TextureAtlasSprite white, TextureAtlasSpri
     }
 
     static void register(ResourceManager resources, SpriteSource.Output output, Identifier base, Resource leaf) {
-        if (!Settings.INSTANCE.snow || resources.getResource(SNOW).isEmpty()) return;
+        if (!Settings.INSTANCE.snow || Settings.INSTANCE.snowAmount == 0 || resources.getResource(SNOW).isEmpty()) return;
         for (int i = 0; i < LEVELS; i++) {
             int level = i;
             var mask = Clusters.maskId((Species.of(base.getPath()).mask() + level) % 3);
@@ -61,9 +61,9 @@ record Snow(TextureAtlasSprite green, TextureAtlasSprite white, TextureAtlasSpri
             for (int x = 0; x < n; x++) {
                 // Broad lobes with a broken, pixel-sized lower edge.
                 int column = x * 16 / n;
-                double lip = .085 + .088 * level + .078 * Math.sin(column * 1.35 + phase)
+                double lip = (.085 + .088 * level + (part == FRINGE ? 0 : .16))
+                    * Settings.INSTANCE.snowAmount + .078 * Math.sin(column * 1.35 + phase)
                     + .046 * Math.cos(column * 3.7);
-                if (part != FRINGE) lip += .16;
                 for (int y = 0; y < n; y++) {
                     int color = leaf.getPixel(x % size, y % size);
                     if (part != FRINGE) color &= mask.getPixel(x * mask.getWidth() / n, y * mask.getHeight() / n) | 0xffffff;
@@ -91,7 +91,7 @@ record Snow(TextureAtlasSprite green, TextureAtlasSprite white, TextureAtlasSpri
     }
 
     static Snow[] bake(MaterialBaker materials, Identifier base, int size) {
-        if (!Settings.INSTANCE.snow || size < 2 || size > 32) return null;
+        if (!Settings.INSTANCE.snow || Settings.INSTANCE.snowAmount == 0 || size < 2 || size > 32) return null;
         var result = new Snow[LEVELS];
         for (int i = 0; i < LEVELS; i++) {
             var sprites = new TextureAtlasSprite[3];

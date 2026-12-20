@@ -14,6 +14,7 @@ final class Settings {
     boolean stableReload = true;
     boolean speciesVariation = true;
     boolean snow = true;
+    float snowAmount = .75f;
     float density = 1;
     float size = 1;
     float variation = 1;
@@ -50,6 +51,7 @@ final class Settings {
             var s = gson.fromJson(Files.readString(path), Settings.class);
             if (s == null) throw new IllegalArgumentException("Empty configuration");
             s.detailDistance = Math.clamp(s.detailDistance, 32, 224);
+            s.snowAmount = limit(s.snowAmount, 0, 1.25f);
             s.density = limit(s.density, 0, 1);
             s.size = limit(s.size, .25f, 1.35f);
             s.variation = limit(s.variation, 0, 1);
