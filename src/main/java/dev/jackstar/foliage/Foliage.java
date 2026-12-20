@@ -24,6 +24,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class Foliage implements ClientModInitializer {
+    public static boolean stableReload() {
+        return Settings.INSTANCE.enabled && Settings.INSTANCE.stableReload;
+    }
+
     @Override
     public void onInitializeClient() {
         // The atlas JSON references this codec even when all features are switched off.

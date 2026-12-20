@@ -1,1 +1,1 @@
-{"required":true,"package":"dev.jackstar.foliage.mixin","compatibilityLevel":"JAVA_25","client":["AnimationMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"dev.jackstar.foliage.mixin","compatibilityLevel":"JAVA_25","client":["AnimationMixin","ResourceReloadMixin"],"injectors":{"defaultRequire":1}}

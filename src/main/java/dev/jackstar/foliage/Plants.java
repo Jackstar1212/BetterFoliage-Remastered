@@ -214,7 +214,11 @@ final class Plants extends WrapperBlockStateModel {
     }
 
     private int phase(BlockAndTintGetter view, BlockPos pos, int seed) {
-        if (layers[0].type == Breeze.Kind.WATER) return seed % Breeze.STREAMS;
+        if (layers[0].type == Breeze.Kind.WATER) {
+            // Four disjoint sets guarantee that even diagonal neighbours never share a clock.
+            int tile = (pos.getX() & 1) | ((pos.getZ() & 1) << 1);
+            return (5 * (tile + 4 * (seed % (Breeze.STREAMS / 4)))) % Breeze.STREAMS;
+        }
         int sky = CFG.shelter ? view.getBrightness(LightLayer.SKY, upper ? pos.below() : pos) : 15;
         if (sky <= (pot ? 12 : 9)) return -1;
         return pot || sky < 15 ? 4 : seed & 3;

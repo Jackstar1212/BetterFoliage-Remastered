@@ -11,6 +11,7 @@ final class Settings {
     static final Settings INSTANCE = load();
 
     boolean enabled = true;
+    boolean stableReload = true;
     boolean speciesVariation = true;
     boolean snow = true;
     float density = 1;
