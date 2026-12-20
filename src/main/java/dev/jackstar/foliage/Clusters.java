@@ -29,7 +29,7 @@ final class Clusters implements SpriteSource {
     }
 
     static int count(int size) {
-        return variants(size) * (Settings.INSTANCE.leafWind && size <= 32 ? Breeze.PHASES : 1);
+        return variants(size) * (Settings.INSTANCE.leafWind && size <= 32 ? 4 : 1);
     }
 
     static Identifier maskId(int index) {
@@ -37,7 +37,7 @@ final class Clusters implements SpriteSource {
     }
 
     static Identifier id(Identifier base, int index) {
-        return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index % MASKS.length] + "_" + index / MASKS.length);
+        return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index % MASKS.length] + "_" + 2 * (index / MASKS.length));
     }
 
     @Override
@@ -55,8 +55,17 @@ final class Clusters implements SpriteSource {
             && !name.getPath().contains("bamboo_"));
         files.forEach((path, resource) -> {
             var base = TEXTURE_ID_CONVERTER.fileToId(path);
-            Snow.register(resources, output, base, resource);
-            for (int i = 0; i < count(16); i++) {
+            int width;
+            try (var input = resource.open()) {
+                var info = net.minecraft.util.PngInfo.fromStream(input);
+                width = info.width();
+                if (width > 512 || info.height() != width) return;
+            } catch (IOException | RuntimeException e) {
+                LoggerFactory.getLogger(ID).warn("Skipping {}", path, e);
+                return;
+            }
+            if (width >= 2 && width <= 32) Snow.register(resources, output, base, resource);
+            for (int i = 0; i < count(width); i++) {
                 int index = i;
                 var maskId = maskId(i % MASKS.length);
                 var key = id(base, i);
@@ -65,7 +74,7 @@ final class Clusters implements SpriteSource {
                         int size = image.getWidth();
                         if (image.getHeight() != size || size > 512 || index >= count(size)) return null;
                         try (var maskIn = resources.open(maskId); var mask = NativeImage.read(maskIn)) {
-                            return generate(key, image, mask, size, index / MASKS.length);
+                            return generate(key, image, mask, size, 2 * (index / MASKS.length));
                         }
                     } catch (IOException | RuntimeException e) {
                         LoggerFactory.getLogger(ID).warn("Skipping foliage texture {}", path, e);

@@ -140,7 +140,7 @@ public final class Foliage implements ClientModInitializer {
                 }
             }
             boolean snow = layers > 0;
-            int offset = variants.length > 3 ? 3 * Breeze.phase(pos.getX(), pos.getZ(), seed) : 0;
+            int offset = variants.length > 3 ? 3 * (Breeze.phase(pos.getX(), pos.getZ(), seed) / 2) : 0;
             // A single exposed face only needs one diagonal. Alternate it by position.
             if (detail == 1 || Integer.bitCount(open) == 1) {
                 plane(out, open, (seed & 1) != 0, mix(seed), snow, coat, offset);

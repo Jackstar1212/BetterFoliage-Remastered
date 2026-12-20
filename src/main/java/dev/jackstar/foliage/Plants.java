@@ -85,7 +85,7 @@ final class Plants extends WrapperBlockStateModel {
     }
 
     private static int copies(Breeze.Kind type) {
-        return type == Breeze.Kind.WATER ? Breeze.STREAMS : Breeze.PHASES * 2;
+        return type == Breeze.Kind.WATER ? Breeze.STREAMS : Breeze.PHASES + 1;
     }
 
     private static Identifier id(String path, int i) {
@@ -98,6 +98,16 @@ final class Plants extends WrapperBlockStateModel {
             String path = SpriteSource.TEXTURE_ID_CONVERTER.fileToId(key).getPath();
             var type = kind(path);
             if (type == null || !needed(type) || (path.startsWith("block/kelp") && !CFG.kelpCurrent)) return;
+            if (type == Breeze.Kind.WATER) {
+                try {
+                    var meta = file.metadata().getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.TYPE);
+                    if (meta.isEmpty() || meta.get().frames().isPresent() || meta.get().interpolatedFrames()
+                            || meta.get().defaultFrameTime() != 2) return;
+                } catch (IOException | RuntimeException e) {
+                    LoggerFactory.getLogger("betterfoliage_remastered").warn("Skipping {}", path, e);
+                    return;
+                }
+            }
             for (int i = motion(type) ? 0 : Breeze.PHASES; i < copies(type); i++) {
                 int phase = i;
                 var sprite = id(path, i);
@@ -168,6 +178,12 @@ final class Plants extends WrapperBlockStateModel {
                 if (!name.getNamespace().equals("minecraft") || layers.stream().anyMatch(l -> l.base == base)) continue;
                 var type = kind(name.getPath());
                 if (type == null || base.isAnimated() != (type == Breeze.Kind.WATER)) continue;
+                int size = base.contents().width();
+                if (size < 2 || size > 32 || size != base.contents().height()) continue;
+                if (type == Breeze.Kind.WATER) {
+                    int frames = name.getPath().startsWith("block/kelp") ? 20 : name.getPath().equals("block/seagrass") ? 18 : 19;
+                    if (size != 16 || base.contents().getUniqueFrames().size() != frames) continue;
+                }
                 boolean animate = pot ? CFG.potWind : motion(type);
                 var variants = new TextureAtlasSprite[animate ? copies(type) : 0];
                 for (int i = pot ? Breeze.PHASES : 0; i < variants.length; i++) {
@@ -228,7 +244,7 @@ final class Plants extends WrapperBlockStateModel {
         int sky = CFG.shelter ? view.getBrightness(LightLayer.SKY, upper ? pos.below() : pos) : 15;
         if (sky <= (pot ? 12 : 9)) return -1;
         int phase = Breeze.phase(pos.getX(), pos.getZ(), seed);
-        return pot || sky < 15 ? phase + Breeze.PHASES : phase;
+        return pot || sky < 15 ? Breeze.PHASES : phase;
     }
 
     // Use the water in the upper cell for both sides of each joint. A root
@@ -254,14 +270,19 @@ final class Plants extends WrapperBlockStateModel {
         int phase = bed || (!water && detail > 0) ? -1 : phase(view, pos, seed);
         boolean transform = phase >= 0 && layers[0].phases.length > 0;
         if (transform) {
-            boolean bend = water && detail == 0 && CFG.flowStrength > 0 && Breeze.allowCurrent();
-            boolean kelp = plant.startsWith("kelp");
-            boolean joined = bend && (upper || (kelp && view.getBlockState(pos.below()).is(Blocks.KELP_PLANT)));
-            boolean nextCell = bend && (kelp ? continues(view.getBlockState(pos.above()))
+            boolean current = water && CFG.flowStrength > 0 && Breeze.allowCurrent();
+            boolean kelp = current && plant.startsWith("kelp");
+            // Each joint belongs to the lower segment's detail tier. The upper
+            // segment can live across a section boundary at a different tier.
+            boolean nearTop = current && detail == 0;
+            boolean nearBase = kelp && (pos.getY() & 15) == 0 ? Detail.level(pos.below()) == 0 : nearTop;
+            boolean joined = upper || (kelp && nearBase && view.getBlockState(pos.below()).is(Blocks.KELP_PLANT));
+            boolean nextCell = nearTop && (kelp ? continues(view.getBlockState(pos.above()))
                 : !upper && plant.equals("tall_seagrass"));
-            Vec3 bottom = joined ? joint(view, pos, kelp) : Vec3.ZERO;
-            Vec3 top = !bend ? Vec3.ZERO : nextCell ? joint(view, pos.above(), kelp)
-                : joined ? bottom.scale(1.45) : joint(view, pos, kelp).scale(1.45);
+            Vec3 bottom = joined && nearBase ? joint(view, pos, kelp) : Vec3.ZERO;
+            Vec3 top = !nearTop ? Vec3.ZERO : nextCell ? joint(view, pos.above(), kelp)
+                : (joined && nearBase ? bottom : joint(view, pos, kelp)).scale(1.45);
+            boolean bend = bottom != Vec3.ZERO || top != Vec3.ZERO;
             out.pushTransform(q -> {
                 next: for (Layer layer : layers) {
                     if (layer.phases.length == 0) continue;
