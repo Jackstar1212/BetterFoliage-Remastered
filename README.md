@@ -7,7 +7,7 @@
 ![Minecraft 26.4](https://img.shields.io/badge/Minecraft-26.4-527343?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Fabric-客户端-936B48?style=flat-square)
 ![Java 25](https://img.shields.io/badge/Java-25-37667A?style=flat-square)
-[![下载 0.3.1](https://img.shields.io/badge/下载-v0.3.1-24784F?style=flat-square)](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.1)
+[![下载 0.3.0](https://img.shields.io/badge/下载-v0.3.0-24784F?style=flat-square)](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.0)
 
 [下载最新版](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/latest) · [安装](#安装) · [配置](#配置) · [历史版本](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases)
 
@@ -27,21 +27,7 @@
 - **只在外沿长出毛刺**。被包围的叶块跳过，符合条件的直线绿篱保持平整。碰撞、掉落和落叶粒子沿用原版。
 - **近看有细节，远看留树形**。默认约 80 格内显示完整叶簇，中景逐步减少细节，约 160 格外恢复原版树冠。
 
-*橡树对比来自 0.1.0 同机位无光影实测。封面、花草、盆栽和海草来自 0.3.0。下方实景使用 AETERNA v0.4。点击图片可看原图。*
-
-## 0.3.1 · 雪压树梢，叶尖仍向外伸
-
-| 0.3.0 · 雪下收拢 | 0.3.1 · 侧面挂雪 |
-| :---: | :---: |
-| ![旧版云杉叶块，雪面下方是平直的绿色边界](docs/images/snow-before.png) | ![新版云杉叶块，浅色雪尖从侧边伸出](docs/images/snow-tips.png) |
-
-近看云杉，积雪会顺着叶片向下挂，边缘露出深绿色的叶尖。薄雪只在上沿留下零星白点，厚雪盖得更深。雪色取自当前资源包的雪纹理，不受群系叶色染绿。树种和位置都会影响雪边形状。
-
-| 0.3.0 · 杜鹃树叶 | 0.3.1 · 加长的叶簇 |
-| :---: | :---: |
-| ![原有的两种杜鹃树叶](docs/images/azalea-before.png) | ![盛开杜鹃与普通杜鹃的树梢和下沿对比](docs/images/azalea-tips.png) |
-
-左边是盛开杜鹃，右边是普通杜鹃。两种叶簇都向上、向外、向下舒展开来，盛开杜鹃的叶尖稍短，紫色花朵仍然清晰。[查看雪层、树种与雪林性能实测](0.3.1验证记录.md)
+*橡树对比来自 0.1.0 同机位无光影实测。封面和下方画面来自 0.3.0，使用 AETERNA v0.4。点击图片可看原图。*
 
 ## 从林下到水底
 
@@ -50,8 +36,8 @@
 | ![草地上的蕨叶和花丛](docs/images/meadow.png) | ![不同花朵和树苗的盆栽](docs/images/pots.png) |
 | 草、蕨和花朵近看多了侧叶。风吹来时花朵摆幅更小，雨天和雷暴时阵风更强。 | 盆栽只改植物部分，保留陶盆和泥土。屋檐下和室内的草木会随天空光减弱而逐渐静下来。 |
 | **雪下的树冠** | **各自摆动的海草** |
-| ![从斜侧看伸出雪层的毛刺](docs/images/snow-angle.png) | ![水下的短海草与高海草](docs/images/sea265.png) |
-| 雪层、雪块或细雪压在树叶上方时，顶端收低，侧面保留长短不一的毛刺。 | 相邻海草分配到不同节奏，高海草上下段一起摆动。开启 AETERNA v0.4 后也能保留这种变化。 |
+| ![雪层下收拢的树叶](docs/images/snow222.png) | ![水下的短海草与高海草](docs/images/sea265.png) |
+| 雪层、雪块或细雪压在树叶上方时，顶端毛刺收低，侧面叶簇缩短，保留平整的雪面。 | 相邻海草分配到不同节奏，高海草上下段一起摆动。开启 AETERNA v0.4 后也能保留这种变化。 |
 
 > **海草还会一起摆吗？** 12 组动画共享缓慢变化的大节奏，起始帧和速度各不相同。在 AETERNA v0.4 的 [实机测试](0.3.0验证记录.md) 中，39 对相邻海草的相对帧差都发生了变化。它们偶尔会摆到同一个位置，随后又会错开。
 
@@ -59,12 +45,12 @@
 
 
 1. 准备 Java 25、Minecraft 26.4、Fabric Loader 0.20.1 和 Fabric API 0.169.4+26.4。
-2. 下载 [BetterFoliage-Remastered-0.3.1+mc26.4.jar](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/download/v0.3.1/BetterFoliage-Remastered-0.3.1%2Bmc26.4.jar)，将它放入该实例的 mods 文件夹。保留 Fabric API，同一模组只保留一个版本。无需安装旧版 Better Foliage、Kotlin 或其他配置库。
+2. 下载 [BetterFoliage-Remastered-0.3.0+mc26.4.jar](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/download/v0.3.0/BetterFoliage-Remastered-0.3.0%2Bmc26.4.jar)，将它 放入该实例的 mods 文件夹。保留 Fabric API，同一模组只保留一个版本。无需安装旧版 Better Foliage、Kotlin 或其他配置库。
 3. 启动 Fabric，在橡树树梢、树冠下沿和单个树叶方块旁观察效果。模组自动生效，无需按键、资源包或服务端组件。卸载时关闭客户端，移出该 JAR 即可。
 
 Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落、树叶衰变、天气和水流模拟沿用原版。启用 Iris 光影包时，默认由光影处理陆地风动，模组继续控制海草的播放节奏。
 
-**资源重载**　默认使用独立工作队列准备客户端资源。0.3.0 实测纯 Fabric 连续 8 次、Iris 配合 AETERNA v0.4 连续 3 次重载通过。无需额外 JVM 参数。资源准备时间可能增加，配置文件仍需重启生效。如与其他加载器扩展冲突，可以用 `stableReload: false` 恢复原有调度。此前无模组对照也曾异常退出，详见[验证记录](0.3.0验证记录.md#资源重载)。
+**资源重载**　默认使用独立工作队列准备客户端资源。纯 Fabric 连续 8 次、Iris 配合 AETERNA v0.4 连续 3 次重载通过。无需额外 JVM 参数。资源准备时间可能增加，配置文件仍需重启生效。如与其他加载器扩展冲突，可以用 `stableReload: false` 恢复原有调度。此前无模组对照也曾异常退出，详见[验证记录](0.3.0验证记录.md#资源重载)。
 
 <details>
 <summary><strong>模型、资源包与动态效果的适配范围</strong></summary>
@@ -78,7 +64,7 @@ Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落�
 
 ### 树种和动态效果
 
-裸露的树梢、侧面和下沿分别控制伸出长度。云杉、红树的下沿较长，金合欢横向展开，三种杨树共用向上的轮廓，杜鹃向外舒展。白桦、樱花偏细碎，苍白橡树偏疏落，丛林树偏饱满。正上方有雪层、雪块或细雪时，毛刺顶端收至叶块高度的 15/16，侧面仍有毛刺。近景的 2～32 像素方形静态叶贴图支持四档挂雪，雪块和细雪按满层处理。中景省去额外雪面。覆雪毛刺的模组风动权重降至 52%，光影自行控制的风动不受此参数影响。世界中的实际积雪不变。
+裸露的树梢、侧面和下沿分别控制伸出长度。云杉、红树的下沿较长，金合欢横向展开，三种杨树共用向上的轮廓，杜鹃更紧凑。白桦、樱花偏细碎，苍白橡树偏疏落，丛林树偏饱满。正上方有雪层、雪块或细雪时，毛刺顶端收至叶块高度的 15/16，侧向伸出量降至 62%。不额外生成积雪。
 
 风动采用像素动画。露天的短草、高草、蕨、大型蕨和普通花卉按列分为四个相位，阵风会左右换向，降雨和雷暴增强摆幅与频率。花朵摆幅较小。树冠只摆动外层毛刺，主叶块保持静止。风向是贴图平面内的偏移，不模拟三维空气流场。高草及大型蕨的上下段共用相位和接缝偏移。
 
@@ -109,7 +95,7 @@ Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落�
 | size | 1 | 0.25～1.35，叶片伸出长度倍率 |
 | variation | 1 | 0～1，长短、倾斜和遮罩的随机程度，朝向仍按位置变化 |
 | speciesVariation | true | 关闭后所有树种使用橡树参数 |
-| snow | true | 控制侧向挂雪、顶端收低和雪下风动减弱，关闭后仍遵守原有遮挡 |
+| snow | true | 收拢雪下毛刺，关闭后仍遵守原有遮挡 |
 | leafWind / grassWind / flowerWind | 均为 true | 分别控制毛刺、草蕨、小花的风动 |
 | windStrength | 1 | 0～2，摆幅倍率 |
 | windSpeed | 1 | 0.1～3，阵风速度倍率 |
@@ -133,7 +119,6 @@ Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落�
 
 | 下载 | 主要变化 | 实机记录 |
 | --- | --- | --- |
-| [0.3.1](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.1) | 雪下侧向毛刺、分层挂雪、两种杜鹃叶簇增强 | [验证记录](0.3.1验证记录.md) |
 | [0.3.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.0) | 花草与盆栽、光影下海草错相、远景简化、资源重载改进 | [验证记录](0.3.0验证记录.md) |
 | [0.2.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.2.0) | 树种轮廓、积雪适配、风动和配置文件 | [测试记录](0.2.0测试记录.md) |
 | [0.1.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.1.0) | 保留原版叶色的随机毛刺树冠 | [测试记录](测试记录.md) |
