@@ -72,7 +72,8 @@ public final class Foliage implements ClientModInitializer {
             if (!cluster.contents().name().equals(id)) return model;
             variants[i] = cluster;
         }
-        return new Crown(model, variants, tint, Species.of(name.getPath()));
+        return new Crown(model, variants, tint, Species.of(name.getPath()),
+            Snow.bake(materials, name, sprite.contents().width()));
     }
 
     private static boolean edge(float v) {
@@ -86,13 +87,15 @@ public final class Foliage implements ClientModInitializer {
         private final TextureAtlasSprite[] variants;
         private final int tint;
         private final Species species;
+        private final Snow[] coats;
         private static final Settings CFG = Settings.INSTANCE;
 
-        Crown(BlockStateModel original, TextureAtlasSprite[] variants, int tint, Species species) {
+        Crown(BlockStateModel original, TextureAtlasSprite[] variants, int tint, Species species, Snow[] coats) {
             super(original);
             this.variants = variants;
             this.tint = tint;
             this.species = species;
+            this.coats = coats;
         }
 
         @Override
@@ -111,12 +114,13 @@ public final class Foliage implements ClientModInitializer {
             if (detail == 1 && (mix(seed ^ 0x3acc75b9) & 1) != 0) return;
             if (CFG.density < 1 && (mix(seed ^ 0x71067a45) >>> 8) >= CFG.density * 16777216) return;
             int open = 0;
-            boolean snow = false;
+            int layers = 0;
             var next = new BlockPos.MutableBlockPos();
             for (Direction d : SIDES) {
                 var adjacent = view.getBlockState(next.setWithOffset(pos, d));
                 if (CFG.snow && d == Direction.UP) {
-                    snow = adjacent.is(Blocks.SNOW) || adjacent.is(Blocks.SNOW_BLOCK) || adjacent.is(Blocks.POWDER_SNOW);
+                    if (adjacent.is(Blocks.SNOW)) layers = adjacent.getValue(BlockStateProperties.LAYERS);
+                    else if (adjacent.is(Blocks.SNOW_BLOCK) || adjacent.is(Blocks.POWDER_SNOW)) layers = 8;
                 }
                 if (adjacent.isAir() || adjacent.is(Blocks.WATER)) open |= 1 << d.ordinal();
             }
@@ -124,12 +128,23 @@ public final class Foliage implements ClientModInitializer {
             boolean trimmed = state.getValue(BlockStateProperties.PERSISTENT)
                 && ((open & (NS | EW)) == NS || (open & (NS | EW)) == EW);
             if (trimmed) return;
+            // Mid-distance keeps the old compact silhouette without the extra snow geometry.
+            Snow coat = null;
+            if (layers > 0 && detail == 0 && coats != null && (open & (NS | EW)) != 0) {
+                coat = coats[Snow.level(layers, species.snowBias(), mix(seed))];
+                for (Direction face : SIDES) {
+                    if (face.getAxis().isHorizontal() && (open & (1 << face.ordinal())) != 0) {
+                        coat.edge(out, face, (seed & (1 << face.ordinal())) != 0);
+                    }
+                }
+            }
+            boolean snow = layers > 0;
             // A single exposed face only needs one diagonal. Alternate it by position.
             if (detail == 1 || Integer.bitCount(open) == 1) {
-                plane(out, open, (seed & 1) != 0, mix(seed), snow);
+                plane(out, open, (seed & 1) != 0, mix(seed), snow, coat);
             } else {
-                plane(out, open, false, mix(seed), snow);
-                plane(out, open, true, mix(seed ^ 0x6ac690c5), snow);
+                plane(out, open, false, mix(seed), snow, coat);
+                plane(out, open, true, mix(seed ^ 0x6ac690c5), snow, coat);
             }
         }
 
@@ -148,11 +163,12 @@ public final class Foliage implements ClientModInitializer {
         }
 
         // Each tuft gets its own silhouette, reach, slope and mirrored UV orientation.
-        private void plane(QuadEmitter out, int open, boolean reverse, int seed, boolean snow) {
+        private void plane(QuadEmitter out, int open, boolean reverse, int seed, boolean snow, Snow coat) {
             int shape = ((seed >>> 21) & 127) >= 64 * CFG.variation ? species.mask() : (seed >>> 28) & 3;
             var sprite = variants[variants.length == 1 || shape == 3 ? 0 : shape];
             float size = CFG.size * (1 + CFG.variation * (((seed >>> 24) & 15) * .028f - .21f));
-            float side = species.side() * size * (snow ? .62f : 1);
+            // Let frosted tips project beyond the cap even on short-needled spruce.
+            float side = size * (coat == null ? species.side() : .19f + .72f * species.side());
             float xMin = -extend(open, Direction.WEST, side, seed);
             float xMax = 1 + extend(open, Direction.EAST, side, seed >>> 4);
             float az = -extend(open, Direction.NORTH, side, seed >>> 8);
@@ -164,6 +180,19 @@ public final class Foliage implements ClientModInitializer {
             if (snow) high = .9375f;
             float lean = CFG.variation * (((seed >>> 6) & 15) - 7.5f) * .024f;
             int rotation = seed >>> 30;
+            if (coat == null) {
+                emit(out, sprite, tint, seed, rotation, ax, bx, az, bz, high, low, lean);
+            } else {
+                // Keep snow at the top even when the original tuft would be rotated.
+                int mirror = (seed & 16) == 0 ? 3 : 0;
+                lean *= .42f;
+                emit(out, coat.green(), tint, seed, mirror, ax, bx, az, bz, high, low, lean);
+                emit(out, coat.white(), -1, seed, mirror, ax, bx, az, bz, high, low, lean);
+            }
+        }
+
+        private static void emit(QuadEmitter out, TextureAtlasSprite sprite, int tint, int seed, int rotation,
+                                 float ax, float bx, float az, float bz, float high, float low, float lean) {
             for (int face = 0; face < 2; face++) {
                 for (int i = 0; i < 4; i++) {
                     int corner = face == 0 ? i : 3 - i;

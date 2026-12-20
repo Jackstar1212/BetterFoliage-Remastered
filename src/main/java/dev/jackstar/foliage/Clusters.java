@@ -28,6 +28,10 @@ final class Clusters implements SpriteSource {
         return resolution <= 128 ? MASKS.length : 1;
     }
 
+    static Identifier maskId(int index) {
+        return Identifier.fromNamespaceAndPath(ID, "leafmask_32_" + MASKS[index] + ".png");
+    }
+
     static Identifier id(Identifier base, int index) {
         return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index]);
     }
@@ -47,9 +51,10 @@ final class Clusters implements SpriteSource {
             && !name.getPath().contains("bamboo_"));
         files.forEach((path, resource) -> {
             var base = TEXTURE_ID_CONVERTER.fileToId(path);
+            Snow.register(resources, output, base, resource);
             for (int i = 0; i < MASKS.length; i++) {
                 int index = i;
-                var maskId = Identifier.fromNamespaceAndPath(ID, "leafmask_32_" + MASKS[i] + ".png");
+                var maskId = maskId(i);
                 var key = id(base, i);
                 output.add(key, loader -> {
                     try (var in = resource.open(); var image = NativeImage.read(in)) {
