@@ -1,6 +1,7 @@
 package dev.jackstar.foliage;
 
 import java.lang.ref.WeakReference;
+import java.util.Iterator;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,6 +16,7 @@ final class Detail {
     private static WeakReference<ClientLevel> previousWorld = new WeakReference<>(null);
     private static int step;
     private static boolean pending;
+    private static Iterator<Long> scan;
     private static final ThreadLocal<Last> cache = ThreadLocal.withInitial(Last::new);
 
     private static final class Last {
@@ -31,8 +33,9 @@ final class Detail {
         if (last.origin != origin || last.key != key) {
             last.origin = origin;
             last.key = key;
-            last.level = tier(origin, key, -1);
-            sections.put(key, last.level);
+            Integer previous = sections.get(key);
+            last.level = tier(origin, key, previous == null ? -1 : previous);
+            if (previous == null || previous != last.level) sections.put(key, last.level);
         }
         return last.level;
     }
@@ -55,6 +58,7 @@ final class Detail {
                 previousWorld = new WeakReference<>(world);
                 observer = null;
                 sections.clear();
+                scan = null;
                 pending = false;
             }
             if (world == null || mc.getCameraEntity() == null) return;
@@ -63,25 +67,32 @@ final class Detail {
                 observer = new BlockPos(p.getX(), p.getY(), p.getZ());
                 pending = true;
             }
-            if (!pending || ++step % 2 != 0) return;
+            if (scan == null && !pending) return;
+            if (++step % 2 != 0) return;
+            // Continue the current pass even if the camera moves again. Another
+            // pass uses the latest origin for entries we have already visited.
+            if (scan == null) {
+                scan = sections.keySet().iterator();
+                pending = false;
+            }
             int budget = 4;
-            pending = false;
-            for (var entry : sections.entrySet()) {
-                long key = entry.getKey();
+            int checks = 1024;
+            while (checks-- > 0 && scan.hasNext()) {
+                Long key = scan.next();
+                Integer previous = sections.get(key);
+                if (previous == null) continue;
                 int x = SectionPos.x(key), y = SectionPos.y(key), z = SectionPos.z(key);
                 if (!world.getChunkSource().hasChunk(x, z)) {
-                    sections.remove(key, entry.getValue());
+                    sections.remove(key, previous);
                     continue;
                 }
-                int target = tier(observer, key, entry.getValue());
-                if (target == entry.getValue() || !sections.replace(key, entry.getValue(), target)) continue;
+                int target = tier(observer, key, previous);
+                if (target == previous || !sections.replace(key, previous, target)) continue;
                 // The upper half of a plant rooted at y=15 may live one section above.
                 world.setSectionRangeDirty(x, y, z, x, y + 1, z);
-                if (--budget == 0) {
-                    pending = true;
-                    break;
-                }
+                if (--budget == 0) break;
             }
+            if (!scan.hasNext()) scan = null;
         });
     }
 }

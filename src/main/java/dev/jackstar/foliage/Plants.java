@@ -263,11 +263,20 @@ final class Plants extends WrapperBlockStateModel {
     @Override
     public void emitQuads(QuadEmitter out, BlockAndTintGetter view, BlockPos pos, BlockState state,
                           RandomSource random, Predicate<Direction> cull) {
-        int seed = column(pos.getX(), pos.getZ());
+        boolean water = !bed && layers[0].type == Breeze.Kind.WATER;
+        boolean skipWind = !water && (bed || Breeze.shaderWind() || layers[0].phases.length == 0);
+        if (skipWind && blade == null) {
+            super.emitQuads(out, view, pos, state, random, cull);
+            return;
+        }
         // Both halves sample the same root section, even at a vertical section boundary.
         int detail = Detail.level(upper ? pos.below() : pos);
-        boolean water = !bed && layers[0].type == Breeze.Kind.WATER;
-        int phase = bed || (!water && detail > 0) ? -1 : phase(view, pos, seed);
+        if (!water && detail > 0) {
+            super.emitQuads(out, view, pos, state, random, cull);
+            return;
+        }
+        int seed = column(pos.getX(), pos.getZ());
+        int phase = skipWind ? -1 : phase(view, pos, seed);
         boolean transform = phase >= 0 && layers[0].phases.length > 0;
         if (transform) {
             boolean current = water && CFG.flowStrength > 0 && Breeze.allowCurrent();

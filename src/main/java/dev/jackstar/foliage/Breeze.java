@@ -38,6 +38,10 @@ public final class Breeze extends SpriteContents {
     private static long ticks;
     private static volatile boolean passive;
 
+    static boolean shaderWind() {
+        return passive;
+    }
+
     static boolean allowCurrent() {
         return !passive || CFG.seaWithShaders;
     }
