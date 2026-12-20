@@ -1,27 +1,68 @@
+<div align="center">
+
 # Better Foliage Remastered
 
-适用于 Minecraft Java 版 **26.4 / Fabric** 的轻量客户端模组。树冠外沿长出经典 Better Foliage 式的细碎“毛刺”，远看仍能辨认原版树形。沿用现有的树叶纹理、染色和落叶粒子。
+**让树冠长出细碎的毛刺，让草木有各自的节奏。**
 
-## 0.3.0 安装
+![Minecraft 26.4](https://img.shields.io/badge/Minecraft-26.4-527343?style=flat-square)
+![Fabric](https://img.shields.io/badge/Fabric-客户端-936B48?style=flat-square)
+![Java 25](https://img.shields.io/badge/Java-25-37667A?style=flat-square)
+[![下载 0.3.0](https://img.shields.io/badge/下载-v0.3.0-24784F?style=flat-square)](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.0)
 
-本版新增花草和盆栽细节、独立海草节奏和远景简化。详见 [0.3.0 实测与适配范围](0.3.0验证记录.md)。
+[下载最新版](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/latest) · [安装](#安装) · [配置](#配置) · [历史版本](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases)
+
+![AETERNA v0.4 阳光下的混色林冠](docs/images/forest.png)
+
+</div>
+
+## 同一棵树，打开毛刺前后
+
+| 原版 | Better Foliage Remastered |
+| :---: | :---: |
+| ![原版橡树与直线绿篱](docs/images/oak-off.png) | ![树梢、两侧和下沿长出叶簇](docs/images/oak-on.png) |
+
+看中间那棵橡树的树梢和下沿。模组从当前树叶贴图里裁出叶簇，混合三种毛刺遮罩，让每一簇的**疏密、长短、倾斜和朝向**各有变化。随机结果跟着方块位置走，重新进世界，还是那棵树。
+
+- **14 种原版树叶**沿用原有纹理和群系染色。云杉叶梢下垂，金合欢向两侧伸展，白桦和樱花的边缘更细碎。
+- **只在外沿长出毛刺**。被包围的叶块跳过，符合条件的直线绿篱保持平整。碰撞、掉落和落叶粒子沿用原版。
+- **近看有细节，远看留树形**。默认约 80 格内显示完整叶簇，中景逐步减少细节，约 160 格外恢复原版树冠。
+
+*橡树对比来自 0.1.0 同机位无光影实测。封面和下方画面来自 0.3.0，使用 AETERNA v0.4。点击图片可看原图。*
+
+## 从林下到水底
+
+| 草地与花丛 | 盆栽与树苗 |
+| :--- | :--- |
+| ![草地上的蕨叶和花丛](docs/images/meadow.png) | ![不同花朵和树苗的盆栽](docs/images/pots.png) |
+| 草、蕨和花朵近看多了侧叶。风吹来时花朵摆幅更小，雨天和雷暴时阵风更强。 | 盆栽只改植物部分，保留陶盆和泥土。屋檐下和室内的草木会随天空光减弱而逐渐静下来。 |
+| **雪下的树冠** | **各自摆动的海草** |
+| ![雪层下收拢的树叶](docs/images/snow222.png) | ![水下的短海草与高海草](docs/images/sea265.png) |
+| 雪层、雪块或细雪压在树叶上方时，顶端毛刺收低，侧面叶簇缩短，保留平整的雪面。 | 相邻海草分配到不同节奏，高海草上下段一起摆动。开启 AETERNA v0.4 后也能保留这种变化。 |
+
+> **海草还会一起摆吗？** 12 组动画共享缓慢变化的大节奏，起始帧和速度各不相同。在 AETERNA v0.4 的 [实机测试](0.3.0验证记录.md) 中，39 对相邻海草的相对帧差都发生了变化。它们偶尔会摆到同一个位置，随后又会错开。
+
+## 安装
+
 
 1. 准备 Java 25、Minecraft 26.4、Fabric Loader 0.20.1 和 Fabric API 0.169.4+26.4。
-2. 将本地生成的 **BetterFoliage-Remastered-0.3.0+mc26.4.jar** 放入该实例的 mods 文件夹。保留 Fabric API，同一模组只保留一个版本。无需安装旧版 Better Foliage、Kotlin 或其他配置库。
+2. 下载 [BetterFoliage-Remastered-0.3.0+mc26.4.jar](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/download/v0.3.0/BetterFoliage-Remastered-0.3.0%2Bmc26.4.jar)，将它 放入该实例的 mods 文件夹。保留 Fabric API，同一模组只保留一个版本。无需安装旧版 Better Foliage、Kotlin 或其他配置库。
 3. 启动 Fabric，在橡树树梢、树冠下沿和单个树叶方块旁观察效果。模组自动生效，无需按键、资源包或服务端组件。卸载时关闭客户端，移出该 JAR 即可。
 
 Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落、树叶衰变、天气和水流模拟沿用原版。启用 Iris 光影包时，默认由光影处理陆地风动，模组继续控制海草的播放节奏。
 
 **资源重载**　默认使用独立工作队列准备客户端资源。纯 Fabric 连续 8 次、Iris 配合 AETERNA v0.4 连续 3 次重载通过。无需额外 JVM 参数。资源准备时间可能增加，配置文件仍需重启生效。如与其他加载器扩展冲突，可以用 `stableReload: false` 恢复原有调度。此前无模组对照也曾异常退出，详见[验证记录](0.3.0验证记录.md#资源重载)。
 
-## 效果与边界
+<details>
+<summary><strong>模型、资源包与动态效果的适配范围</strong></summary>
+
+### 树叶模型
 
 - 覆盖 26.4 的 14 种原版树叶。把当前生效的树叶贴图平铺成 2×2，混合原作的 default、fine、jumbled 三种遮罩。同一方块内的叶片独立决定疏密、长短、倾斜和纹理朝向。相同位置重复加载时形态稳定。
 - 每个符合条件的叶块最多追加两张双面叶片。只向紧邻空气或水的方向伸展，只有一面露出时减为一张，全部被包围时跳过。
 - 沿直线排列、仅在一对相反水平方向暴露的持久化叶块保持原貌。绿篱端点、拐角和不规则手工树仍可能出现少量叶片。
 - 树叶增强针对单一立方体模型和原版路径下的方形静态树叶贴图。为控制图集占用，边长 129～512 像素时只使用默认遮罩，保留形状变化。动画贴图、边长超过 512 像素的贴图和无法匹配的复杂模型保留原貌。与其他改造树叶模型的模组或资源包叠加时，建议先单独对照。
 
-## 树种和动态效果
+### 树种和动态效果
 
 裸露的树梢、侧面和下沿分别控制伸出长度。云杉、红树的下沿较长，金合欢横向展开，三种杨树共用向上的轮廓，杜鹃更紧凑。白桦、樱花偏细碎，苍白橡树偏疏落，丛林树偏饱满。正上方有雪层、雪块或细雪时，毛刺顶端收至叶块高度的 15/16，侧向伸出量降至 62%。不额外生成积雪。
 
@@ -35,9 +76,16 @@ Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落�
 
 动态效果适配原版布局。树叶原图边长超过 32 像素时仅保留静态毛刺。草花仅处理边长 2～32 像素的方形静态贴图。海草按 16 像素宽、18 或 19 帧的原版顺序处理，未适配自定义帧序列。默认纹理下按图集动画帧更新，无需为风动反复构建区块。
 
+</details>
+
 ## 配置
 
 首次启动后编辑实例下的 `config/betterfoliage_remastered.json`，保存并重启客户端。沿用 0.2.0 配置时，缺少的字段按默认值生效，程序不会自动把新字段写回旧文件。读取失败时保留原文件，日志给出警告并使用默认设置。数值超出范围时自动限制。
+
+想让树冠更稀疏，可以先把 `density` 调到 `0.7`。想保留密度、只缩短毛刺，可以单独把 `size` 调到 `0.8`。喜欢更整齐的轮廓就调低 `variation`。
+
+<details>
+<summary><strong>全部配置项与默认值</strong></summary>
 
 | 字段 | 默认值 | 用途 |
 |---|---|---|
@@ -65,7 +113,18 @@ Sodium 和 Iris 为可选项。仅客户端显示发生变化，碰撞、掉落�
 
 使用 AETERNA v0.4 时，即使旧文件里没有 `seaWithShaders`，只要 `seaCurrent` 和 `deferToShaders` 均为 true，就会保留海草错相并让光影负责陆地风动。若希望完全使用原版海草贴图动画，将 `seaCurrent` 设为 false。
 
-## 本地构建
+</details>
+
+## 版本记录
+
+| 下载 | 主要变化 | 实机记录 |
+| --- | --- | --- |
+| [0.3.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.3.0) | 花草与盆栽、光影下海草错相、远景简化、资源重载改进 | [验证记录](0.3.0验证记录.md) |
+| [0.2.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.2.0) | 树种轮廓、积雪适配、风动和配置文件 | [测试记录](0.2.0测试记录.md) |
+| [0.1.0](https://github.com/Jackstar1212/BetterFoliage-Remastered/releases/tag/v0.1.0) | 保留原版叶色的随机毛刺树冠 | [测试记录](测试记录.md) |
+
+<details>
+<summary><strong>开发与本地构建</strong></summary>
 
 构建脚本直接使用本地实例的游戏、Fabric 和依赖 JAR。需要 Python 3.10 以上、JDK 25，以及已由启动器补齐依赖的实例。当前支持的布局为独立版本目录内有同名 JSON 和 JAR、mods 下有一份 Fabric API、共享库在 .minecraft/libraries。实例 JSON 应包含 Fabric Loader 及完整依赖列表。
 
@@ -77,7 +136,9 @@ python build.py "D:\Games\.minecraft\versions\26.4-Fabric 0.20.1" --jdk "D:\Java
 
 也可通过 JAVA_HOME 指定 JDK。成品位于 **build/libs/**。脚本只打包本项目编译结果和资源，不下载或分发游戏文件。
 
-[开发计划](开发计划.md) · [0.3.0 验证](0.3.0验证记录.md) · [0.2.0 测试](0.2.0测试记录.md) · [0.1.0 测试](测试记录.md) · [旧版实现研究与复刻计划](原版实现研究与复刻计划.md)
+[开发计划](开发计划.md) · [旧版实现研究与复刻计划](原版实现研究与复刻计划.md)
+
+</details>
 
 ## 来源
 
