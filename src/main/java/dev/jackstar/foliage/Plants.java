@@ -143,6 +143,10 @@ final class Plants extends WrapperBlockStateModel {
         var key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!key.getNamespace().equals("minecraft")) return model;
         String block = key.getPath();
+        if (block.equals("bamboo") || block.equals("vine") || block.equals("hanging_roots")
+                || block.equals("cave_vines") || block.equals("cave_vines_plant")) {
+            return Hanging.wrap(model, state, materials);
+        }
         boolean pot = block.startsWith("potted_");
         String plant = pot ? block.substring(7) : block;
         boolean bed = plant.equals("pink_petals") || plant.equals("wildflowers");
@@ -153,7 +157,6 @@ final class Plants extends WrapperBlockStateModel {
                  "bamboo" -> true;
             default -> false;
         }) return model;
-        if (plant.equals("bamboo") && !pot) return model;
         var parts = new ArrayList<BlockStateModelPart>();
         model.collectParts(RandomSource.create(0), parts);
         var layers = new ArrayList<Layer>();
