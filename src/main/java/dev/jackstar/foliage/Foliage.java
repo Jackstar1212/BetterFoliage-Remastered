@@ -65,7 +65,7 @@ public final class Foliage implements ClientModInitializer {
         var name = sprite.contents().name();
         if (!name.getNamespace().equals("minecraft") || !name.getPath().endsWith("_leaves")
                 || sprite.isAnimated() || sprite.contents().width() > 512) return model;
-        var variants = new TextureAtlasSprite[Clusters.variants(sprite.contents().width())];
+        var variants = new TextureAtlasSprite[Clusters.count(sprite.contents().width())];
         for (int i = 0; i < variants.length; i++) {
             var id = Clusters.id(name, i);
             var cluster = materials.get(new Material(id), id::toString).sprite();
@@ -139,12 +139,13 @@ public final class Foliage implements ClientModInitializer {
                 }
             }
             boolean snow = layers > 0;
+            int offset = variants.length > 3 ? 3 * Breeze.phase(pos.getX(), pos.getZ(), seed) : 0;
             // A single exposed face only needs one diagonal. Alternate it by position.
             if (detail == 1 || Integer.bitCount(open) == 1) {
-                plane(out, open, (seed & 1) != 0, mix(seed), snow, coat);
+                plane(out, open, (seed & 1) != 0, mix(seed), snow, coat, offset);
             } else {
-                plane(out, open, false, mix(seed), snow, coat);
-                plane(out, open, true, mix(seed ^ 0x6ac690c5), snow, coat);
+                plane(out, open, false, mix(seed), snow, coat, offset);
+                plane(out, open, true, mix(seed ^ 0x6ac690c5), snow, coat, offset);
             }
         }
 
@@ -163,9 +164,9 @@ public final class Foliage implements ClientModInitializer {
         }
 
         // Each tuft gets its own silhouette, reach, slope and mirrored UV orientation.
-        private void plane(QuadEmitter out, int open, boolean reverse, int seed, boolean snow, Snow coat) {
+        private void plane(QuadEmitter out, int open, boolean reverse, int seed, boolean snow, Snow coat, int offset) {
             int shape = ((seed >>> 21) & 127) >= 64 * CFG.variation ? species.mask() : (seed >>> 28) & 3;
-            var sprite = variants[variants.length == 1 || shape == 3 ? 0 : shape];
+            var sprite = variants[offset + (variants.length == 1 || shape == 3 ? 0 : shape)];
             float size = CFG.size * (1 + CFG.variation * (((seed >>> 24) & 15) * .028f - .21f));
             // Let frosted tips project beyond the cap even on short-needled spruce.
             float side = size * (coat == null ? species.side() : .19f + .72f * species.side());

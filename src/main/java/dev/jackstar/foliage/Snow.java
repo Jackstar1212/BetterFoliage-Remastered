@@ -79,7 +79,7 @@ record Snow(TextureAtlasSprite green, TextureAtlasSprite white, TextureAtlasSpri
                 }
             }
             if (part != FRINGE && Settings.INSTANCE.leafWind) {
-                var wind = Breeze.wind(key, pixels, Breeze.Kind.LEAF, phase + 4, "");
+                var wind = Breeze.wind(key, pixels, Breeze.Kind.LEAF, phase + Breeze.PHASES, "");
                 pixels.close();
                 return wind;
             }

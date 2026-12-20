@@ -19,6 +19,11 @@ final class Settings {
     float size = 1;
     float variation = 1;
     boolean leafWind = true;
+    boolean travelingWind = true;
+    boolean kelpCurrent = true;
+    float flowStrength = 1;
+    boolean hangingDetail = true;
+    boolean bambooDetail = true;
     boolean grassWind = true;
     boolean flowerWind = true;
     boolean seaCurrent = true;
@@ -57,6 +62,7 @@ final class Settings {
             s.variation = limit(s.variation, 0, 1);
             s.windStrength = limit(s.windStrength, 0, 2);
             s.windSpeed = limit(s.windSpeed, .1f, 3);
+            s.flowStrength = limit(s.flowStrength, 0, 2);
             s.currentSpeed = limit(s.currentSpeed, .1f, 3);
             return s;
         } catch (RuntimeException | IOException error) {

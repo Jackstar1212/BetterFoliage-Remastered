@@ -28,12 +28,16 @@ final class Clusters implements SpriteSource {
         return resolution <= 128 ? MASKS.length : 1;
     }
 
+    static int count(int size) {
+        return variants(size) * (Settings.INSTANCE.leafWind && size <= 32 ? Breeze.PHASES : 1);
+    }
+
     static Identifier maskId(int index) {
         return Identifier.fromNamespaceAndPath(ID, "leafmask_32_" + MASKS[index] + ".png");
     }
 
     static Identifier id(Identifier base, int index) {
-        return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index]);
+        return Identifier.fromNamespaceAndPath(ID, base.getPath() + "_" + MASKS[index % MASKS.length] + "_" + index / MASKS.length);
     }
 
     @Override
@@ -52,16 +56,16 @@ final class Clusters implements SpriteSource {
         files.forEach((path, resource) -> {
             var base = TEXTURE_ID_CONVERTER.fileToId(path);
             Snow.register(resources, output, base, resource);
-            for (int i = 0; i < MASKS.length; i++) {
+            for (int i = 0; i < count(16); i++) {
                 int index = i;
-                var maskId = maskId(i);
+                var maskId = maskId(i % MASKS.length);
                 var key = id(base, i);
                 output.add(key, loader -> {
                     try (var in = resource.open(); var image = NativeImage.read(in)) {
                         int size = image.getWidth();
-                        if (image.getHeight() != size || size > 512 || index >= variants(size)) return null;
+                        if (image.getHeight() != size || size > 512 || index >= count(size)) return null;
                         try (var maskIn = resources.open(maskId); var mask = NativeImage.read(maskIn)) {
-                            return generate(key, image, mask, size);
+                            return generate(key, image, mask, size, index / MASKS.length);
                         }
                     } catch (IOException | RuntimeException e) {
                         LoggerFactory.getLogger(ID).warn("Skipping foliage texture {}", path, e);
@@ -74,7 +78,7 @@ final class Clusters implements SpriteSource {
 
     // Better Foliage's tiled alpha mask, Copyright (c) 2014 octarine-noise.
     // See LICENSE-BetterFoliage.txt. Source pixels come from the active pack.
-    private static SpriteContents generate(Identifier key, NativeImage image, NativeImage mask, int size) {
+    private static SpriteContents generate(Identifier key, NativeImage image, NativeImage mask, int size, int phase) {
         int width = 2 * size;
         var pixels = new NativeImage(width, width, false);
         try {
@@ -86,7 +90,7 @@ final class Clusters implements SpriteSource {
                 }
             }
             if (Settings.INSTANCE.leafWind && size <= 32) {
-                var animated = Breeze.wind(key, pixels, Breeze.Kind.LEAF, key.getPath().hashCode() & 3, "");
+                var animated = Breeze.wind(key, pixels, Breeze.Kind.LEAF, phase, "");
                 pixels.close();
                 return animated;
             }

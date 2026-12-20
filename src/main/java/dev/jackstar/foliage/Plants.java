@@ -7,6 +7,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import java.util.function.Predicate;
@@ -48,7 +50,7 @@ final class Plants extends WrapperBlockStateModel {
 
     private static Breeze.Kind kind(String path) {
         return switch (path) {
-            case "block/seagrass", "block/tall_seagrass_top", "block/tall_seagrass_bottom" -> Breeze.Kind.WATER;
+            case "block/kelp", "block/kelp_plant", "block/seagrass", "block/tall_seagrass_top", "block/tall_seagrass_bottom" -> Breeze.Kind.WATER;
             case "block/short_grass", "block/tall_grass_bottom", "block/tall_grass_top",
                  "block/fern", "block/large_fern_top", "block/large_fern_bottom", "block/bush",
                  "block/firefly_bush", "block/firefly_bush_emissive" -> Breeze.Kind.GRASS;
@@ -83,7 +85,7 @@ final class Plants extends WrapperBlockStateModel {
     }
 
     private static int copies(Breeze.Kind type) {
-        return type == Breeze.Kind.WATER ? Breeze.STREAMS : 5;
+        return type == Breeze.Kind.WATER ? Breeze.STREAMS : Breeze.PHASES * 2;
     }
 
     private static Identifier id(String path, int i) {
@@ -95,8 +97,8 @@ final class Plants extends WrapperBlockStateModel {
                 && key.getPath().endsWith(".png")).forEach((key, file) -> {
             String path = SpriteSource.TEXTURE_ID_CONVERTER.fileToId(key).getPath();
             var type = kind(path);
-            if (type == null || !needed(type)) return;
-            for (int i = motion(type) ? 0 : 4; i < copies(type); i++) {
+            if (type == null || !needed(type) || (path.startsWith("block/kelp") && !CFG.kelpCurrent)) return;
+            for (int i = motion(type) ? 0 : Breeze.PHASES; i < copies(type); i++) {
                 int phase = i;
                 var sprite = id(path, i);
                 output.add(sprite, loader -> {
@@ -120,9 +122,9 @@ final class Plants extends WrapperBlockStateModel {
     private static Breeze load(Identifier sprite, NativeImage image, Breeze.Kind type, int phase, String path) {
         int width = image.getWidth();
         if (type == Breeze.Kind.WATER && width == 16 &&
-                image.getHeight() == width * (path.equals("block/seagrass") ? 18 : 19)) {
+                image.getHeight() == width * (path.startsWith("block/kelp") ? 20 : path.equals("block/seagrass") ? 18 : 19)) {
             // The vanilla sheets also animate their last row. Keep the anchor still.
-            if (!path.endsWith("_top")) {
+            if (!path.endsWith("_top") && !path.startsWith("block/kelp")) {
                 for (int y = 2 * width - 1; y < image.getHeight(); y += width)
                     for (int x = 0; x < width; x++)
                         image.setPixel(x, y, image.getPixel(x, width - 1));
@@ -144,6 +146,7 @@ final class Plants extends WrapperBlockStateModel {
         boolean pot = block.startsWith("potted_");
         String plant = pot ? block.substring(7) : block;
         boolean bed = plant.equals("pink_petals") || plant.equals("wildflowers");
+        if (plant.startsWith("kelp") && !CFG.kelpCurrent) return model;
         if (!bed && kind("block/" + plant) == null && !switch (plant) {
             case "tall_grass", "large_fern", "tall_seagrass", "lilac", "sunflower", "rose_bush", "peony",
                  "pitcher_plant", "azalea", "flowering_azalea", "azalea_bush", "flowering_azalea_bush",
@@ -164,7 +167,7 @@ final class Plants extends WrapperBlockStateModel {
                 if (type == null || base.isAnimated() != (type == Breeze.Kind.WATER)) continue;
                 boolean animate = pot ? CFG.potWind : motion(type);
                 var variants = new TextureAtlasSprite[animate ? copies(type) : 0];
-                for (int i = pot ? 4 : 0; i < variants.length; i++) {
+                for (int i = pot ? Breeze.PHASES : 0; i < variants.length; i++) {
                     var id = id(name.getPath(), i);
                     var sprite = materials.get(new Material(id), id::toString).sprite();
                     if (!(sprite.contents() instanceof Breeze)) {
@@ -221,7 +224,21 @@ final class Plants extends WrapperBlockStateModel {
         }
         int sky = CFG.shelter ? view.getBrightness(LightLayer.SKY, upper ? pos.below() : pos) : 15;
         if (sky <= (pot ? 12 : 9)) return -1;
-        return pot || sky < 15 ? 4 : seed & 3;
+        int phase = Breeze.phase(pos.getX(), pos.getZ(), seed);
+        return pot || sky < 15 ? phase + Breeze.PHASES : phase;
+    }
+
+    // Use the water in the upper cell for both sides of each joint. A root
+    // vertex never moves, and the two sections can be meshed independently.
+    private Vec3 joint(BlockAndTintGetter view, BlockPos pos, boolean kelp) {
+        var fluid = view.getFluidState(pos);
+        if (fluid.isEmpty()) return Vec3.ZERO;
+        var flow = fluid.getFlow(view, pos);
+        return flow.scale(CFG.flowStrength * (kelp ? .13 : .09));
+    }
+
+    private boolean continues(BlockState state) {
+        return state.is(Blocks.KELP_PLANT) || state.is(Blocks.KELP);
     }
 
     @Override
@@ -234,6 +251,14 @@ final class Plants extends WrapperBlockStateModel {
         int phase = bed || (!water && detail > 0) ? -1 : phase(view, pos, seed);
         boolean transform = phase >= 0 && layers[0].phases.length > 0;
         if (transform) {
+            boolean bend = water && detail == 0 && CFG.flowStrength > 0 && Breeze.allowCurrent();
+            boolean kelp = plant.startsWith("kelp");
+            boolean joined = bend && (upper || (kelp && view.getBlockState(pos.below()).is(Blocks.KELP_PLANT)));
+            boolean nextCell = bend && (kelp ? continues(view.getBlockState(pos.above()))
+                : !upper && plant.equals("tall_seagrass"));
+            Vec3 bottom = joined ? joint(view, pos, kelp) : Vec3.ZERO;
+            Vec3 top = !bend ? Vec3.ZERO : nextCell ? joint(view, pos.above(), kelp)
+                : joined ? bottom.scale(1.45) : joint(view, pos, kelp).scale(1.45);
             out.pushTransform(q -> {
                 next: for (Layer layer : layers) {
                     if (layer.phases.length == 0) continue;
@@ -244,6 +269,10 @@ final class Plants extends WrapperBlockStateModel {
                     }
                     var target = layer.phases[phase];
                     for (int i = 0; i < 4; i++) {
+                        if (bend) {
+                            Vec3 delta = q.y(i) > .5f ? top : bottom;
+                            q.pos(i, q.x(i) + (float) delta.x, q.y(i), q.z(i) + (float) delta.z);
+                        }
                         q.uv(i, target.getU((q.u(i) - base.getU0()) / (base.getU1() - base.getU0())),
                                 target.getV((q.v(i) - base.getV0()) / (base.getV1() - base.getV0())));
                     }

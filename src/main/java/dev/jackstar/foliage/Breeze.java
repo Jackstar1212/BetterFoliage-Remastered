@@ -22,20 +22,38 @@ public final class Breeze extends SpriteContents {
     enum Kind { LEAF, GRASS, FLOWER, SAPLING, DRY, WATER }
     private static final Settings CFG = Settings.INSTANCE;
     private static final int RADIUS = 3;
-    private static final double[] gust = new double[4];
+    static final int PHASES = 8;
+    private static final double[] gust = new double[PHASES];
+
+    // One wave travels 32 blocks east or 64 blocks south per period. Whole columns
+    // share a phase so double plants and the two halves of a leaf never separate.
+    static int phase(int x, int z, int seed) {
+        if (!CFG.travelingWind) return seed & (PHASES - 1);
+        int jitter = (seed >>> 8 & 3) - 1;
+        return Math.floorDiv(2 * x + z + jitter, 8) & (PHASES - 1);
+    }
     static final int STREAMS = 12;
     private static final double[] currents = new double[STREAMS];
     private static double clock, flow;
     private static long ticks;
-    private static boolean passive;
+    private static volatile boolean passive;
+
+    static boolean allowCurrent() {
+        return !passive || CFG.seaWithShaders;
+    }
     private final Kind kind;
     private final int phase;
     private final int count;
+    private final double response;
 
     private Breeze(Identifier id, NativeImage frames, Kind kind, int phase) {
         super(id, new FrameSize(frames.getWidth(), frames.getWidth()), frames,
             Optional.of(new AnimationMetadataSection(Optional.empty(), Optional.empty(),
                 Optional.empty(), 1, false)), List.of(), Optional.empty());
+        String path = id.getPath();
+        response = path.contains("spruce_leaves") ? .65 : path.contains("birch_leaves") ? 1.17
+            : path.contains("cherry_leaves") ? .82 : path.contains("fern") ? .78
+            : path.contains("tall_grass") ? 1.18 : 1;
         this.kind = kind;
         this.phase = phase;
         count = frames.getHeight() / frames.getWidth();
@@ -64,8 +82,10 @@ public final class Breeze extends SpriteContents {
             double direction = .85 * Math.sin(clock * .19);
             double power = CFG.windStrength * (1 + rain * .55 + thunder * .45);
             for (int i = 0; i < gust.length; i++) {
-                double t = clock + i * .67;
-                gust[i] = power * (direction + .87 * Math.sin(t) + .31 * Math.sin(t * 2.37));
+                double angle = i * (2 * Math.PI / PHASES);
+                double t = clock - angle;
+                gust[i] = power * (direction + .87 * Math.sin(t)
+                    + .31 * Math.sin(clock * 2.37 - 2 * angle) + .12 * Math.sin(clock * .6 + angle));
             }
         });
     }
@@ -94,7 +114,7 @@ public final class Breeze extends SpriteContents {
 
     public int target() {
         if (kind == Kind.WATER) {
-            if (passive && !CFG.seaWithShaders) return (int) ((ticks / 2) % count);
+            if (!allowCurrent()) return (int) ((ticks / 2) % count);
             double t = currents[phase] + (double) phase * count / STREAMS;
             return Math.floorMod((long) Math.floor(t), count);
         }
@@ -106,8 +126,9 @@ public final class Breeze extends SpriteContents {
             case SAPLING -> .58;
             default -> 1;
         };
-        if (phase >= 4) weight *= .52;
-        int shift = Math.clamp((int) Math.round(weight * gust[phase & 3]), -RADIUS, RADIUS);
+        if (phase >= PHASES) weight *= .52;
+        weight *= response;
+        int shift = Math.clamp((int) Math.round(weight * gust[phase % PHASES]), -RADIUS, RADIUS);
         return shift < 0 ? RADIUS - shift : shift;
     }
 
